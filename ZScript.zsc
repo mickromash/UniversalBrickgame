@@ -1,0 +1,786 @@
+Version "4.9"
+
+Const MRBRIK_SCREENH = 35.;
+Const MRBRIK_SCREENW = 30.;
+
+Class MR_BrickGame : Thinker
+{
+	Actor Owner;
+	
+	bool TurnedOn, BobCycle, Deselect, PlrMove;
+	bool HoldR, HoldL, HoldD, HoldU, HoldEscape, OldEscape, MouseActive, BGGamesMenu;//SnakeRecordSnd;
+	
+	Vector2 BobOffset, MPos, Pointer, PlrAngles; //Pointer - menu pointer, MPos - mouse position
+	Int Delay, HoldinEscape, ClockChanged, ScrollPos, BGGamesPointer, BGGamesScrollPos;
+	Float SndVol, Select;
+	
+	MRBrickGame_Game Game;//Current app
+	Array<MRBrickGame_Game> BGGames;//Back ground apps
+	Array<String> BGNames; //To find app in back ground apps list
+	
+	Void EscapeProcess()
+	{
+		if(!HoldEscape){HoldinEscape = 0;if(BGGamesMenu){BGGamesMenu = false;Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol, pitch:.5);Return;}if(Game)Game.Escape();else Pointer = (0,0);}
+		else
+		{
+			if(HoldinEscape<7)HoldinEscape++;
+			else {HoldinEscape = HoldEscape = BGGamesPointer = BGGamesScrollPos = 0; BGGamesMenu = true;Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol, pitch:1.1);}
+		}
+	}
+	
+	Override Void OnDestroy()
+	{
+		if(Owner)
+		{
+			if(Game)
+			{
+				Game.Close();
+			}
+			For(int i=0;i<BGGames.Size();i++)
+			{
+				BGGames[i].Close();
+			}
+		}
+		else
+		{
+			For(int i=0;i<BGGames.Size();i++)BGGames[i].Destroy();
+			if(Game)Game.Destroy();
+		}
+		BGGames.Clear();
+		
+		Super.OnDestroy();
+	}
+	
+	Override Void Tick()
+	{
+		if(!CVar.GetCVar("MR_BrickEnable", Owner.Player).GetBool()){Destroy();Return;}
+		if(Owner)SndVol = CVar.GetCVar("MR_BrickGameSound", Owner.Player).GetFloat();
+		if(Owner && Owner.Health<=0 && TurnedOn && !Deselect)
+		{
+			if(Game)Game.TurnOff();
+			Return;
+		}
+		if(TurnedOn)
+		{
+			if(HoldEscape||HoldinEscape>0)EscapeProcess();
+			if(BGGamesMenu)BGGamesMenuTick();
+			else if(Game)Game.Tick();
+			else MenuTick();//Main screen tick (currently apps list)
+		}
+		//Wallking bob animation
+		if(TurnedOn && Owner && Owner.GetCVar("MR_BrickGameBob")>0)
+		{
+			if(Owner.Player.Bob > 0)
+			{
+				BobOffset.Y = 3*(Owner.GetCVar("MR_BrickGameBob")*2) - abs(BobOffset.X);
+				if(BobCycle)
+				{
+				if(BobOffset.X<3* Owner.GetCVar("MR_BrickGameBob"))
+				{
+				if((BobOffset.X>2.4* Owner.GetCVar("MR_BrickGameBob") && BobOffset.X < 3* Owner.GetCVar("MR_BrickGameBob"))||
+				(BobOffset.X < -2.4* Owner.GetCVar("MR_BrickGameBob") && BobOffset.X > -3* Owner.GetCVar("MR_BrickGameBob")))
+				BobOffset.X+=0.05 * Owner.GetCVar("MR_BrickGameBob")*2;
+				else BobOffset.X+=0.1 * Owner.GetCVar("MR_BrickGameBob")*2;
+				}
+				else BobCycle=false;
+				}
+				else
+				{
+				if(BobOffset.X>-3* Owner.GetCVar("MR_BrickGameBob"))
+				{
+				if((BobOffset.X<-2.4* Owner.GetCVar("MR_BrickGameBob") && BobOffset.X > -3* Owner.GetCVar("MR_BrickGameBob"))
+				||(BobOffset.X > 2.4* Owner.GetCVar("MR_BrickGameBob") && BobOffset.X < 3* Owner.GetCVar("MR_BrickGameBob")))BobOffset.X-=0.05 * Owner.GetCVar("MR_BrickGameBob")*2;
+				else BobOffset.X-=0.1 * Owner.GetCVar("MR_BrickGameBob")*2;
+				}
+				else BobCycle=True;
+				}
+			}
+		}
+		//Select Animation
+		if(Owner)
+		{
+			if(TurnedOn && !Deselect && Select<1)
+			{//Movin up
+				Owner.S_ResumeSound(false);
+				if(Game)Game.TurningOn();
+				if(Select >=0.8 && Select < 1)Select+=0.075;
+				else if(Select >= 0.3 && Select < 0.8)Select+=0.2;
+				else if(Select < 1)Select+=0.1;
+			}
+			else if(Deselect && Select>0)
+			{//Movin down
+				if(Game)Game.TurningOff();
+				Owner.S_PauseSound(True, false);
+				if(Select <= 0.2 && Select > 0)Select-=0.15;
+				else if(Select <= 0.7 && Select > 0.2)Select-=0.3;
+				else if(Select > 0)Select-=0.15;
+			}
+			else if(Deselect && TurnedOn && Select <= 0)
+			{//Out of screen
+				if(Game)Game.TurnedOff();
+				Deselect=False;TurnedOn=False;
+			}
+		}
+		
+		//if(Owner)Console.Printf("WepX: "..Owner.player.GetPSprite(PSP_WEAPON).x.." WepY:"..Owner.Player.GetPSprite(PSP_WEAPON).y);
+		Super.Tick();
+	}
+	
+	Void MenuTick()
+	{
+		MR_BrickGameHandler Handler = MR_BrickGameHandler(EventHandler.Find("MR_BrickGameHandler"));
+		
+		if(HoldD){Pointer.Y++;Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol);if(Pointer.Y>5 && ScrollPos<Handler.Games.Size()-6)ScrollPos++;}
+		else if(HoldU){Pointer.Y--;Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol);if(Pointer.Y-ScrollPos<0 && ScrollPos>0)ScrollPos--;}
+		
+		if(Pointer.Y<-2)Pointer.Y=-2;
+		if(Pointer.Y>=Handler.Games.Size())Pointer.Y = Handler.Games.Size()-1;
+		HoldD = HoldU = false;
+		
+		if(ClockChanged>0)ClockChanged--;
+	}
+	
+	Ui Void RenderMenu()
+	{
+		MR_BrickGameHandler Handler;
+		Handler = MR_BrickGameHandler(EventHandler.Find("MR_BrickGameHandler"));
+		Vector2 Offst = Handler.ScreenPos;
+		Double Scal = Handler.Scal.X;
+		int PosFlag = Handler.PosFlag;
+		
+		Let sb = StatusBar;
+		HUDFont BigFnt = HUDFont.Create("BIGFONT");
+		HUDFont BigShadow = HUDFont.Create("IntermissionFont_Doom");
+		HUDFont NewSmall = HUDFont.Create("NEWSMALLFONT");
+		HUDFont SmallFnt = HUDFont.Create("SMALLFONT");
+		
+		Color BakCol = Color(100, 0,100,100);
+		Color MainCol = Color(170, 150,150,150);
+		
+		String WallP = CVar.GetCVar("MR_BrickWallPaper", Owner.Player).GetString();
+		TextureID WallPaper = Texman.CheckForTexture(WallP);
+		if(WallPaper.IsValid())
+		{
+			Vector2 Size = Texman.GetScaledSize(WallPaper);
+			Vector2 Scaly;
+			
+			if(CVar.GetCvar("MR_BrickWallpaperScale", Owner.Player).GetBool())
+			{
+				Scaly.X = Scaly.Y = Handler.ScreenSize.Y/Size.Y;
+			}
+			else Scaly = (Handler.ScreenSize.X/Size.X, Handler.ScreenSize.Y/Size.Y);
+
+			sb.DrawImage(WallP, Offst +(Handler.ScreenSize.X*.5 + (Size.X*CVar.GetCVar("MR_BrickWallPaperOffset", Owner.Player).GetFloat()), 0), PosFlag|sb.DI_ITEM_TOP, 1, scale: Scaly);
+		}
+		
+		sb.Fill(Color((int(CVar.GetCVar("MR_BrickWallpaperDim", Owner.Player).GetFloat()*255)), 0,0,0), Offst.X, Offst.Y+5.5*Scal, MRBRIK_SCREENW*Scal, (MRBRIK_SCREENH-5.5)*Scal, PosFlag);
+		
+		sb.Fill(BakCol, Offst.X, Offst.Y, MRBRIK_SCREENW*Scal, 7*Scal, PosFlag);
+		if(Pointer.Y==-2)sb.Fill(MainCol, Offst.X, Offst.Y, MRBRIK_SCREENW*Scal, 5.5*Scal, PosFlag);
+		Let Clocks = CVar.GetCVar("MR_BrickClock", Owner.Player).GetInt();
+		Switch(Clocks)
+		{
+			Case 0://System time
+				int CurTime = SystemTime.Now();
+				String Day = StringTable.Localize("$MRBRICK_DAY"..SystemTime.Format("%a", CurTime));
+				if(Day == "MRBRICK_DAY"..SystemTime.Format("%a", CurTime))Console.Printf(SystemTime.Format("%a", CurTime));
+				//Hours:minutes
+				sb.DrawString(BigShadow, SystemTime.Format("%R", CurTime), Offst + (.5, 1)*Scal, PosFlag|Sb.DI_ITEM_LEFT_BOTTOM, Font.CR_WHITE, Scale: (.175, .3)*Scal);
+				//Day, date
+				sb.DrawString(SmallFnt, "   "..Day..SystemTime.Format(" %D", CurTime),
+					Offst+ (BigFont.StringWidth(SystemTime.Format("%R", CurTime))*.175 + .1*Scal, 1+SmallFont.GetHeight()*.25)*Scal, PosFlag, Font.CR_WHITE, Scale: (.1, .2)*Scal);
+				Break;
+			Case 1://Level time
+				int LevelTime = Level.MapTime/35;
+				sb.DrawString(BigShadow, string.format("%02d:%02d:%02d",LevelTime/3600,(LevelTime/60)%60,LevelTime%60),
+					Offst + (.5, 1)*Scal, PosFlag, Font.CR_RED, Scale: (.175, .3)*Scal);
+				Break;
+			Case 2://Game time
+				int TotalTime = Level.TotalTime/35;
+				sb.DrawString(BigShadow, string.format("%02d:%02d:%02d",TotalTime/3600,(TotalTime/60)%60,TotalTime%60),
+					Offst + (.5, 1)*Scal, PosFlag, Font.CR_FIRE, Scale: (.175, .3)*Scal);
+		}
+		if(ClockChanged>0){
+			Float Alph = 1;
+			
+			if(ClockChanged<35){Alph = ClockChanged;Alph/=35;}
+			else if(ClockChanged>35*3){Alph = 35*4 - ClockChanged;Alph/=35;}
+			
+			//Display clock type name
+			Sb.DrawString(SmallFnt, StringTable.Localize("$MRBRICK_CLOCK"..Clocks), Offst + (Handler.ScreenSize.X-Scal*.5, Scal*3),
+				PosFlag|Sb.DI_TEXT_ALIGN_RIGHT, Font.CR_WHITE, Alph, scale:(.1, .2)*Scal);
+		}
+		
+		Sb.DrawString(SmallFnt, Owner.Player.GetUserName(), Offst + (Handler.ScreenSize.X-Scal*.5, Scal*.5),
+			PosFlag|Sb.DI_TEXT_ALIGN_RIGHT, Font.CR_WHITE, Scale:(.15, .2)*Scal);
+		
+		Offst.Y += 5.5*Scal;
+		//Back ground apps amount
+		if(Pointer.Y==-1)sb.Fill(MainCol, Offst.X, Offst.Y, MRBRIK_SCREENW*Scal, 1.5*Scal, PosFlag);
+		sb.DrawString(SmallFnt, StringTable.Localize("$MRBRICK_BGGAMES")..BGGames.Size(), Offst+(0,.5)*Scal, PosFlag, Font.CR_WHITE, scale: (.1, .1)*Scal);
+		
+		Offst.Y +=1.5*Scal;
+		
+		//Games list
+		Offst.Y -= ScrollPos*4*Scal;
+		
+		For(int i=ScrollPos;i<ScrollPos+6;i++)
+		{
+			if(i>=Handler.Games.Size())Break;
+			if(int(Pointer.Y)==i && !BGGamesMenu)sb.Fill(MainCol, Offst.X, Offst.Y + i*4*Scal, MRBRIK_SCREENW*Scal, 4*Scal, PosFlag);
+			Class<MRBrickGame_GameToken> Gam = Handler.Games[i].GetClassName().."Token";
+			
+			Float Scaly = BigFont.StringWidth(StringTable.Localize(GetDefaultByType(Gam).GetTag()).."	");
+			
+			Scaly = Min(.2, Handler.ScreenSize.X/Scaly/Scal);
+			
+			sb.DrawString(BigFnt, StringTable.Localize(GetDefaultByType(Gam).GetTag()), Offst + (0, 1+i*4)*Scal, PosFlag, Font.CR_UNTRANSLATED, 1, scale: (Scaly, .2)*Scal);
+			sb.Fill(MainCol, Offst.X, Offst.Y + (i+1)*4*Scal, MRBRIK_SCREENW*Scal, .1*Scal, PosFlag);
+		}
+	}
+	
+	Void BGGamesMenuTick()
+	{
+		if(HoldD)
+		{
+			if(BGGamesPointer<BGGames.Size()-1)
+				{BGGamesPointer++;if(BGGamesPointer>2 && BGGamesScrollPos<BGGames.Size()-3)BGGamesScrollPos++;
+					Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol);}
+			else {BGGamesPointer = 0;BGGamesScrollPos=0;}
+			HoldD = false;
+		}
+		if(HoldU)
+		{
+			if(BGGamesPointer>0){BGGamesPointer--;if(BGGamesPointer-BGGamesScrollPos<0)BGGamesScrollPos--;
+				Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol);}
+			else {BGGamesPointer = BGGames.Size()-1;BGGamesScrollPos = Max(0, BGGames.Size()-3);}
+			HoldU = false;
+		}
+	}
+	
+	Ui Void RenderBGGamesMenu()
+	{
+		MR_BrickGameHandler Handler;
+		Handler = MR_BrickGameHandler(EventHandler.Find("MR_BrickGameHandler"));
+		Vector2 Offst = Handler.ScreenPos;
+		Double Scal = Handler.Scal.X;
+		int PosFlag = Handler.PosFlag;
+		Double Scale = Handler.ScreenSize.X*.25;
+		
+		Let sb = StatusBar;
+		
+		HUDFont SmallFnt = HUDFont.Create("SMALLFONT");
+		HUDFont BigFnt = HUDFont.Create("BIGFONT");
+		Color MainCol = Color(200, 0,180,220);
+		Color PointCOl = Color(100, 255,255,255);
+		
+		Sb.Fill(MainCol, Offst.X, Offst.Y, Scale, Max(1, Min(3, BGGames.Size()))*Scale, PosFlag);
+		
+		Offst.Y-=BGGamesScrollPos*Scale;
+		
+		Sb.Fill(PointCOl, Offst.X, Offst.Y+BGGamesPointer*Scale, Scale, Scale, PosFlag);
+		
+		For(int i=BGGamesScrollPos;i<BGGamesScrollPos+3;i++)
+		{
+			if(i>=BGGames.Size())Break;
+			Class<MRBrickGame_GameToken> Gam;
+			Gam = BGGames[i].GetClassName().."Token";
+			String Ico = GetDefaultByType(Gam).Icon;
+			TextureID IcoID = Texman.CheckForTexture(Ico);
+			if(IcoID.IsValid())
+			{
+				Vector2 Size = Texman.GetScaledSize(IcoID);
+				Float Sid = Size.X;
+				if(Size.Y>Sid)Sid = Size.Y;
+				Float Scaly = Handler.ScreenSize.X*.75/Sid*.25;
+				
+				Sb.DrawImage(Ico, Offst + (Scale*.5, Scale*.5+i*Scale), PosFlag|Sb.DI_ITEM_CENTER, Scale: (1,1)*Scaly);
+			}
+			else Sb.DrawString(BigFnt, "?", Offst+(Scale*.5, Scale*.2+i*Scale), PosFlag|Sb.DI_TEXT_ALIGN_CENTER, Font.CR_RED, Scale:(.3,.3)*Scal);
+				
+			Double Str = SmallFont.StringWidth(StringTable.Localize(GetDefaultByType(Gam).GetTag()));
+			Double ReScale = (Scale/Scal*.9)/Str;
+			if(Rescale>.15)Rescale = .15;
+			Sb.DrawString(SmallFnt, StringTable.Localize(GetDefaultByType(Gam).GetTag()), Offst+(Scale*.45, -(Scale*.2)+(i+1)*Scale), PosFlag|Sb.DI_TEXT_ALIGN_CENTER, Scale: (Rescale,.15)*Scal);
+		}
+	}
+	
+	Override Void PostBeginPlay()
+	{
+		ClockChanged = 35*4;
+
+		Super.PostBeginPlay();
+	}
+		
+	Void TurnOn()//Turn on/off brickgame
+	{
+		if(TurnedOn && !Deselect){
+			Deselect = True;
+			Select = 1;
+			if(Owner){
+				Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol, Pitch:.5);
+				Owner.A_StopSound(CHAN_5);
+				if(Game)Game.TurnOff();
+			}
+		}
+		else
+		{
+			if(Game)Game.TurnOn();
+			if(Owner)Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol);
+			Deselect = false;
+			Select = 0;
+			TurnedOn = True;
+		}
+	}
+	
+	Void BtnA()
+	{
+		Let Handler = MR_BrickGameHandler(EventHandler.Find("MR_BrickGameHandler"));
+		Owner.A_StartSound("MRBrick/Select", CHAN_AUTO, Volume:SndVol);
+		if(Pointer.Y==-1)//Clear back ground apps
+		{
+			For(int i=0;i<BGGames.Size();i++)BGGames[i].Close();
+			BGGames.Clear();
+			BGNames.Clear();
+			Return;
+		}
+		
+		if(Pointer.Y==-2)//Change clocks type
+		{
+			Let Clocks = Cvar.GetCVar("MR_BrickClock", Owner.Player);
+			if(Clocks.GetInt()>1)Clocks.SetInt(0);
+			else Clocks.SetInt(Clocks.GetInt()+1);
+			
+			if(ClockChanged<35)ClockChanged = 35*4;
+			else ClockChanged = 35*3;
+			Return;
+		}
+		
+		if(BGGamesMenu)//Select back ground app
+		{
+			if(BGGames.Size()<1)Return;
+			if(Game)
+			{
+				Game.TurnOff();
+				BGGames.Push(Game);
+				BGNames.Push(Game.GetClassName());
+			}
+			
+			Game = BGGames[BGGamesPointer];
+			BGGames.Delete(BGGamesPointer);
+			BGNames.Delete(BGGamesPointer);
+			Game.TurnOn();
+			
+			BGGamesMenu = false;
+			Return;
+		}
+		//Reopen minimized app
+		if(BGNames.Find(Handler.Games[int(Pointer.Y)].GetClassName())!=BGNames.Size())
+		{
+			int GNum = BGNames.Find(Handler.Games[int(Pointer.Y)].GetClassName());
+			Game = BGGames[GNum];
+			BGGames.Delete(GNum);
+			BGNames.Delete(GNum);
+			Game.TurnOn();
+			Return;
+		}
+		
+		//Open app
+		Game = MRBrickGame_Game(New(Handler.Games[int(Pointer.Y)]));
+		Game.Brik = MR_BrickGame(Self);
+		Game.Owner = PlayerPawn(Owner);
+		Game.Start();
+		/*if(CVar.GetCVar("MR_BrickGameGame", Owner.Player).GetInt()==2)
+		{
+			
+		}
+		else if(CVar.GetCVar("MR_BrickGameGame", Owner.Player).GetInt()==0)PlrMove = !PlrMove;*/
+		//else if(CVar.GetCVar("MR_BrickGameGame", Owner.Player).GetInt()==1)Details[Details.Size()-1].Rotate();
+	}
+}
+
+
+
+Class MR_BrickGameHandler : EventHandler
+{
+	MR_BrickGame Devices[MAXPLAYERS];
+	
+	Array< Class<MRBrickGame_Game> > Games;
+	
+	Void UpdateGameList()
+	{
+		Games.Clear();
+		For(int i=0;i<AllActorClasses.Size();i++)
+		{
+			if(AllActorClasses[i] is 'MRBrickGame_GameToken' && !AllActorClasses[i].IsAbstract())
+			{
+				String GameName = AllActorClasses[i].GetClassName();
+				GameName.Replace("Token", "");
+				Class<MRBrickGame_Game> Game = GameName;
+				if(Game)Games.Push(Game);
+			}
+		}
+	}
+		
+	Override Void OnRegister()
+	{
+		UpdateGameList();
+	}
+		
+	override bool InputProcess(InputEvent e)
+    {
+        if (e.Type == InputEvent.Type_KeyDown)
+        { SendNetworkEvent("MR_KeyPress", e.KeyScan);}//Holding custom key
+		if (e.Type == InputEvent.Type_KeyUp)
+		{ SendNetworkEvent("MR_KeyUnPress", e.KeyScan);}
+		return False;
+    }
+		
+	Override Void NetworkProcess(ConsoleEvent e)
+	{
+		if(!Devices[e.Player])Return;
+		
+		MR_BrickGame Brik = Devices[e.Player];
+		
+		if(e.name == "MR_KeyPress" && Brik.TurnedOn)
+		{
+			int k1, k2;
+            [k1, k2] = Bindings.GetKeysForCommand("MRBrick_Right");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldR = True;
+				if(Brik.Game)Brik.Game.KeyProcess(1);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Left");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldL = True;
+				if(Brik.Game)Brik.Game.KeyProcess(3);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Up");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldD = True;
+				if(Brik.Game)Brik.Game.KeyProcess(2);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Down");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldU = True;
+				if(Brik.Game)Brik.Game.KeyProcess(0);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Start");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+			{
+				Brik.HoldEscape = true;
+			}
+		}
+		
+		else if(e.name == "MR_KeyUnPress" && Brik.TurnedOn)
+		{
+			int k1, k2;
+            [k1, k2] = Bindings.GetKeysForCommand("MRBrick_Right");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldR = False;
+				if(Brik.Game)Brik.Game.KeyProcess(1, 0);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Left");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldL = False;
+				if(Brik.Game)Brik.Game.KeyProcess(3, 0);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Up");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldD = False;
+				if(Brik.Game)Brik.Game.KeyProcess(2, 0);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Down");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+            {
+				Brik.HoldU = False;
+				if(Brik.Game)Brik.Game.KeyProcess(0, 0);
+			}
+			[k1, k2] = Bindings.GetKeysForCommand("MRBrick_Start");
+			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
+			{
+				Brik.HoldEscape = false;
+			}
+		}
+		
+		if (e.name == "MRBrick_BtnA")
+		{
+			if(!Brik.TurnedOn)Return;
+			
+			if(Brik.Game && !Brik.BGGamesMenu)Brik.Game.BtnA();
+			else Brik.BtnA();
+		}
+		
+		if(e.name ~== "MRBrick_TurnOn")
+		{
+			Brik.TurnOn();
+		}
+		
+		if(e.name ~== "MRBrick_UpdateGames")
+		{
+			UpdateGameList();
+		}
+	}
+	
+	ui Vector2 Scal, Offst;
+	ui HUDFont SmlFont, NewFont, BigFont, ConFont;
+	ui Bool BRIK_Debug;
+	ui int PosFlag;
+	ui Vector2 ScreenPos, ScreenSize;
+	ui LinearValueInterpolator BobInter, LightInter;
+	
+	Override Void RenderUnderlay(RenderEvent e)
+	{
+		if(!(e.Camera is 'PlayerPawn'))Return;
+		
+		Let Plr = e.Camera.Player;
+		
+		if(!Devices[e.Camera.PlayerNumber()])Return;
+		MR_BrickGame Brik = Devices[e.Camera.PlayerNumber()];
+		if(!Brik.TurnedOn)Return;
+		Let Game = CVar.GetCVar("MR_BrickGameGame", Plr);
+		BRIK_Debug = CVar.GetCVar("BRIK_Debug").GetBool();
+		String Invert = "";
+		String InvertBlk = "R";
+		Int BrickPos;
+		Int BobInt = Plr.Bob*10;
+		if (!BobInter)
+			BobInter = LinearValueInterpolator.Create(BobInt, 50);
+		else BobInter.Update(BobInt);
+		if(!LightInter)
+			LightInter = LinearValueInterpolator.Create(Plr.mo.cursector.lightlevel, 10);
+		else LightInter.Update(Plr.mo.cursector.lightlevel);
+		Float BobFloater = BobInter.GetValue();
+		BobFloater *= 0.1;
+		Switch(CVar.GetCVar("MR_BrickPos", Plr).GetInt())
+		{
+				Case 1: 
+					PosFlag=StatusBar.DI_SCREEN_RIGHT_BOTTOM;
+					Offst = (-240-CVar.GetCVar("MR_BrickPosX", Plr).GetInt(),
+					-CVar.GetCVar("MR_BrickPosY", Plr).GetInt() * Brik.Select) + Brik.BobOffset * BobFloater;
+					Invert = "";
+					InvertBlk = "R";
+					BrickPos = -35;
+					Break;
+				Case 2: 
+					PosFlag=StatusBar.DI_SCREEN_LEFT_BOTTOM;
+					Offst = (100+CVar.GetCVar("MR_BrickPosX", Plr).GetInt(),
+					-CVar.GetCVar("MR_BrickPosY", Plr).GetInt() * Brik.Select) + Brik.BobOffset * BobFloater;
+					Invert = "Lef";
+					InvertBlk = "L";
+					BrickPos = -146;
+					Break;
+				Case 3: 
+					PosFlag=StatusBar.DI_SCREEN_CENTER_BOTTOM;
+					Offst = (+CVar.GetCVar("MR_BrickPosX", Plr).GetInt(),
+					-CVar.GetCVar("MR_BrickPosY", Plr).GetInt() * Brik.Select) + Brik.BobOffset * BobFloater;
+					Invert = "";
+					InvertBlk = "R";
+					BrickPos = -35;
+					Break;
+		}
+		bool OriginalFullscreen = StatusBar.FullscreenOffsets;
+		StatusBar.FullscreenOffsets = true;
+		
+		SmlFont = HUDFont.Create("SMALLFONT");
+		NewFont = HUDFont.Create("NEWSMALLFONT");
+		BigFont = HUDFont.Create("BIGFONT");
+		ConFont = HUDFont.Create("CONSOLEFONT");
+		
+		Let Scale = CVar.GetCVar("MR_BrickGameScale", Plr).GetFloat();
+		Scal = (4, 4) * Scale;
+
+		Double LightLevel = LightInter.GetValue();
+		Int FramLight = (LightLevel - 100) * 0.2;
+		Double PhoneLight = 1-LightLevel*1.25/255;
+		StatusBar.DrawImage("BGAMBCK2"..Invert, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, 1, (-1, -1), 0.270*Scal);
+
+		
+		ScreenPos = (Offst.X, Offst.Y -6 * Scal.X);
+		ScreenSize = (MRBRIK_SCREENW -.5, MRBRIK_SCREENH -1.5) * Scal.X;
+		
+		
+		//StatusBar.DrawString(SmlFont, "Light Level: "..LightLevel, (Offst.X - 20*Scal.X, Offst.Y - 20*Scal.Y), PosFlag, Font.CR_UNTRANSLATED, 1);
+		StatusBar.Fill(Color(255, 0, 0, 0), ScreenPos.X - 1.5 * Scal.X, ScreenPos.Y - 2 * Scal.X, ScreenSize.X + 3.5 * Scal.X, ScreenSize.Y + 3.5 * Scal.X, PosFlag);
+		StatusBar.SetClipRect(ScreenPos.X, ScreenPos.Y, ScreenSize.X, ScreenSize.Y, PosFlag);
+
+		if(Brik.Game)
+		{
+			Brik.Game.Render();
+		}
+		else Brik.RenderMenu();
+		if(Brik.BGGamesMenu)Brik.RenderBGGamesMenu();
+				
+		if(CVar.GetCVar("MR_BrickScanAlpha", Plr).GetFloat()>0&&CVar.GetCVar("MR_BrickScanSize", Brik.Owner.Player).GetFloat()>0)
+		{//Scanlines
+			Float ScanA = CVar.GetCVar("MR_BrickScanAlpha", Plr).GetFloat();
+			Float ScanS = CVar.GetCVar("MR_BrickScanSize", Plr).GetFloat();
+			For(int i=0;i<80;i++)
+			{
+				StatusBar.Fill(Color(int((17*Scal.X*1.2)*ScanA), 0,0,0), ScreenPos.X -1.5 * Scal.X, i*0.5*Scal.X + ScreenPos.Y - 2.5 * Scal.X, ScreenSize.X + 3.5 * ScaL.X, 0.075 * Scal.X*ScanS, PosFlag);
+				StatusBar.Fill(Color(int((25*Scal.X*1.2)*ScanA), 0,0,0), ScreenPos.X -1.5 * Scal.X, i*0.5*Scal.X + ScreenPos.Y - 2.5 * Scal.X + (0.075 * Scal.X*ScanS)*0.3, ScreenSize.X + 3.5 * ScaL.X, 0.025 * Scal.X*ScanS, PosFlag);
+			}
+		}
+		StatusBar.ClearClipRect();
+		
+		if(CVar.GetCVar("MR_BrickSun", Plr).GetBool())//Level light dims screen
+		{
+			//StatusBar.Fill(Color(FramLight, 255, 255, 255), ScreenPos.X - 1.5 * Scal.X, ScreenPos.Y - 2 * Scal.X, ScreenSize.X + 3.5 * Scal.X, ScreenSize.Y + 3.5 * Scal.X, PosFlag);
+			
+			StatusBar.Fill(Color(int(FramLight*2.5), 90,90,90), ScreenPos.X - 1.5 * Scal.X, ScreenPos.Y - 2 * Scal.X, ScreenSize.X + 3.5 * Scal.X, ScreenSize.Y + 3.5 * Scal.X, PosFlag);
+			
+			Float Alf = LightLevel;
+			Alf/=240;
+			Alf *= CVar.GetCVar("MR_BrickScreenDirt", Plr).GetFloat();
+			//Screen mud
+			StatusBar.DrawImage("BGAMBSC"..InvertBlk, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, Alf, scale: 0.270*Scal);
+			
+			StatusBar.SetClipRect(ScreenPos.X-2*Scal.X, ScreenPos.Y-2*Scal.Y, ScreenSize.X+4*Scal.X, ScreenSize.Y+4*Scal.Y, PosFlag);
+			String MFace = "STF";
+			String HD = "HDWeapon";
+			Class<Actor> HDest = HD;
+			if(HDest)MFace = CVar.GetCVar("MR_BrickFace", Plr).GetString();
+			
+			TextureID Reflection = StatusBar.GetMugshot(5, Mugshot.Custom, MFace);
+			Vector2 ReflectSize = Texman.GetScaledSize(Reflection);
+			Double Scaly;
+			Scaly = MRBRIK_SCREENH/ReflectSize.Y;
+			
+			Alf = LightLevel;
+			Alf/=240;
+			Alf *= CVar.GetCVar("MR_BrickFaceReflection", Plr).GetFloat();
+			//Face reflection
+			StatusBar.DrawImage(Texman.GetName(Reflection), Offst + (-1, -10)*Scal.X - (Brik.BobOffset * BobFloater), PosFlag|StatusBar.DI_ITEM_LEFT_TOP, Alf*.3, scale:(5, 5)*Scaly);
+			
+			StatusBar.ClearClipRect();
+		}
+		StatusBar.ClearClipRect();
+		//Draw device frame above screen
+		StatusBar.DrawImage("BGAMFRNT"..Invert, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, 1, (-1, -1), 0.270*Scal);
+		//Dark device by level light level
+		StatusBar.DrawImage("BGAMBLK"..InvertBlk, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, PhoneLight, (-1, -1), 0.270*Scal);
+		/*if(Game.GetInt() == 2 && BRIK_Debug)
+		{
+			StatusBar.DrawString(SmlFont, String.Format("%.1f %.1f", Brik.MPos.X, Brik.MPos.Y),
+			offst + ((1, -8) + Brik.MPos) * Scal.X, PosFlag, Font.CR_CYAN, 1, -1, 4, 0.2 * Scal);
+						
+			if(!Brik.CamOpn)
+			{
+			StatusBar.DrawString(SmlFont, String.Format("%i", Brik.FreddyBtn.X),
+			offst + ((1, -8) + Brik.FreddyBtn) * Scal.X, PosFlag, Font.CR_RED, 1, -1, 4, 0.2 * Scal);
+			StatusBar.DrawImage("FNACD0", Offst + ((0, -6) + Brik.FreddyBtn) * Scal.X, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, 1, (-1, -1), 0.25*Scal);
+			}
+		}*/
+		if(Brik.Deselect)
+		{
+			StatusBar.DrawImage("BGAMBCK1"..Invert, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, 1, (-1, -1), 0.270*Scal);
+			StatusBar.DrawImage("BGAMFRNT"..Invert, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, 1, (-1, -1), 0.270*Scal);
+			StatusBar.DrawImage("BGAMBLK"..InvertBlk, Offst + (BrickPos, -101) * Scale, PosFlag|StatusBar.DI_ITEM_LEFT_TOP, PhoneLight, (-1, -1), 0.270*Scal);
+		}
+		StatusBar.FullscreenOffsets = OriginalFullscreen;
+	}
+	
+	Override Void WorldUnloaded(WorldEvent e)//Turn off device on exiting level
+	{
+		For(int i = 0; i<MAXPLAYERS;i++)
+		{
+			if(Devices[i])Devices[i].TurnedOn = False;
+		}
+	}
+	
+	Override Void PlayerEntered(PlayerEvent e)
+	{
+		if(CVar.GetCVar("MR_BrickEnable", Players[e.PlayerNumber]).GetBool())
+		{
+			Devices[e.PlayerNumber] = New('MR_BrickGame');
+			Devices[e.PlayerNumber].Owner = Players[e.PlayerNumber].mo;
+		}
+	}
+	
+	Override Void UiTick()
+	{
+		Let Brik = Devices[ConsolePlayer];
+		if(!Brik)Return;
+		if(Brik.Game)Brik.Game.UiTick();
+	}
+}
+
+Class MRBrickGame_Game: Object play abstract
+{
+	MR_BrickGame Brik;
+	PlayerPawn Owner;
+	Bool Started,//For first open animation (like in snake)
+		Playing;//If false, render main menu
+	
+	Virtual VOid Start(){}//On app start
+	Virtual Void Reset(){}
+	Virtual Void Tick(){}
+	Virtual Void TurnOn(){}//On app reopen and on phone opened
+	Virtual Void TurnOff(){}//On app minimization
+	Virtual Void TurningOff(){}//On putting down phone
+	Virtual Void TurnedOff(){}//Phone putted down
+	Virtual Void TurningOn(){}//On phone opening
+	Virtual Void BtnA(){}
+	Virtual Void Escape()
+	{
+		Brik.BGGames.Push(Self);
+		Brik.BGNames.Push(GetClassName());
+		Brik.Game = Null;//Minimize app
+	}
+	Virtual Void Close()//On app close
+	{
+		Brik.Game = Null;
+		Destroy();
+	}
+	Virtual Void KeyProcess(int code = 0, bool Press = 1){}//0 = Up, 1 - Right, 2 - Down, 3 - Left
+	
+	Ui Virtual Void UiTick(){}//For ui animations or music, also works when the doom is on pause
+	Ui Virtual Void Render(){}
+}
+
+Class MRBrickGame_GameToken: Actor abstract{String Icon;Property Icon:Icon;}//Adds game to the list, contains it's name and icon (must have the same class name as the game but with "Token" on the end)
+
+Class MRBrickGame_DungeonToken: MRBrickGame_GameToken{Default{Tag "DUNGEON"; MRBrickGame_GameToken.Icon "STFEVIL0";}}
+
+Class MRBrickGame_Dungeon: MRBrickGame_Game
+{
+	Override Void Start()
+	{
+		Playing = true;
+	}
+	Override Void Render()
+	{
+		MR_BrickGameHandler Handler;
+		Handler = MR_BrickGameHandler(EventHandler.Find("MR_BrickGameHandler"));
+		Vector2 Offst = Handler.ScreenPos;
+		Double Scal = Handler.Scal.X;
+		int PosFlag = Handler.PosFlag;
+		
+		Let sb = StatusBar;
+		
+		Sb.Fill(Color(255, 60,30,0), Offst.X, Offst.Y + Handler.ScreenSize.Y*.7, Handler.ScreenSize.X, Handler.ScreenSize.Y*.4, PosFlag);
+		
+		Sb.DrawImage("BWAL1", Offst+(0, Handler.ScreenSize.Y*.5), PosFlag|Sb.DI_ITEM_LEFT_CENTER, 1, scale:(.25, .25)*Scal);
+		//Sb.DrawImage("BWAL1", Offst+(Handler.ScreenSize.X, Handler.ScreenSize.Y*.5), PosFlag|Sb.DI_ITEM_RIGHT_CENTER, 1, scale:(-.4, .4)*Scal);
+		int Fade, Change;
+		For(Float i=0;i<.5;i+=.015)
+		{
+			Sb.Fill(Color(200-Fade, 255,255,255), Offst.X+Handler.ScreenSize.X*.4-i*Handler.ScreenSize.X, Offst.Y+Handler.ScreenSize.Y*.4-i*Handler.ScreenSize.Y,
+				Handler.ScreenSize.X*.2+i*Handler.ScreenSize.X*2, Handler.ScreenSize.Y*.2+i*Handler.ScreenSize.Y*2, PosFlag);
+			if(Change>0){Fade+=20;Change=0;}
+			else Change++;
+		}
+	}
+}
+
+
+Class MRBrickGame_BlackScreenToken: MRBrickGame_GameToken{Default{Tag "Black Screen";}}
+
+Class MRBrickGame_BlackScreen: MRBrickGame_Game{}

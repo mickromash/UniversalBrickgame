@@ -1,0 +1,21 @@
+user bool MR_BrickEnable = false;//If true, give device to the player on level start
+
+nosave float MR_BrickGameSound = 1;//Device sound volume
+
+user int MR_BrickPos = 1;//Device position on screen (2 - left corner, 3 - center,  1 - right corner)
+user int MR_BrickPosX = 0;//Device offset
+user int MR_BrickPosY = 280;//Device offset
+user float MR_BrickGameScale = 1;//Device distance from eyes
+user float MR_BrickGameBob = 0.2;//Walk bob amount
+user float MR_BrickScanAlpha = 0;//Scanlines alpha
+user float MR_BrickScanSize = 1;//Scanlines size
+user bool MR_BrickSun = true;//Level lighting affects screen brightness
+user string MR_BrickFace = "STF";//Custom face reflection
+user string MR_BrickWallpaper = "WALPAPER";
+user float MR_BrickWallpaperDim = .0;
+user bool MR_BrickWallpaperScale = false;//If true, fit wallpaper to screen
+user float MR_BrickWallPaperOffset = 0;
+user float MR_BrickScreenDirt = .5;
+user float MR_BrickFaceReflection = .3;
+server noarchive int BRIK_Debug = 0;
+nosave int MR_BrickClock = 0;//Clock type (0 - system time, 1 - level time, 2 - game time)

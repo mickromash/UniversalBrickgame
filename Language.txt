@@ -1,0 +1,125 @@
+[ru rus]
+
+MRBRKGAM_TITLE = "ПОРТАТИВКА";
+
+MRBRKGAM_ENABLE = "Хочу играть: ";
+
+
+MRSNK_MENUBINDS = "Клавиши";
+
+MRSNK_UP = "Вверх";
+MRSNK_RIGHT = "Вправо";
+MRSNK_DOWN = "Вниз";
+MRSNK_LEFT = "Влево";
+
+MRSNK_CHNGGAME = "Сменить Игру";
+
+MRSNK_TURNOFFON = "Вкл/Выкл";
+
+MRSNK_ATXT = "Переключает управление мышью в ФАНК.";
+MRSNK_ATXT2 = "В Змейке и Тетрисе переносит управление на клавиши \nдвижения в игре.";
+MRSNK_ATXT3 = "движения в игре.";
+
+MRBRKGAM_SOUND = "Громкость Звука";
+MRBRKGAM_SCALE = "Размер Портативки";
+
+MRBRKGAM_POS = "Расположение На Экране";
+MRBRKGAM_POSL = "Слева";
+MRBRKGAM_POSC = "По центру";
+MRBRKGAM_POSR = "Справа";
+
+MRBRKGAM_POSX = "Сдвиг по горизонтали";
+MRBRKGAM_POSY = "Сдвиг по вертикали";
+
+MRBRKGAM_BOBAMOUNT = "Покачивание портативки в руках при ходьбе";
+
+MRBRKGAM_SCANALPHA = "Видимость сканлайнов";
+MRBRKGAM_SCANSIZE = "Размеры сканлайнов";
+
+MRBRKGAM_SCREENGLARE = "Влияние яркости окружения";
+MR_BrickFace = "Лицо в отражении";
+MR_BrickWallpaper = "Обои";
+MR_BrickWallpaperDim = "Затемнить обои";
+MR_BrickWallpaperScale = "Соблюдение соотношения сторон";
+MR_BrickScreenDirt = "Загрязнённость экрана";
+MR_BrickFaceReflection = "Видимость отражения";
+
+MRBRICK_DAYMON = "Пн";
+MRBRICK_DAYTUE = "Вт";
+MRBRICK_DAYWED = "Ср";
+MRBRICK_DAYTHU = "Чт";
+MRBRICK_DAYFRI = "Пт";
+MRBRICK_DAYSAT = "Сб";
+MRBRICK_DAYSUN = "Вс";
+
+MRBRICK_BGGAMES = "Фоновых процессов: ";
+
+MRBRICK_CLOCK0 = "Сис. время";
+MRBRICK_CLOCK1 = "Время на уровне";
+MRBRICK_CLOCK2 = "Время в игре";
+
+Yes = "Да";
+No = "Нет";
+
+[eng enu default]
+
+MRBRKGAM_TITLE = "BrickGame";
+
+MRBRKGAM_ENABLE = "BrickGame enabled";
+
+MRSNK_MENUBINDS = "Key Binds";
+
+MRSNK_UP = "Up";
+MRSNK_RIGHT = "Right";
+MRSNK_DOWN = "Down";
+MRSNK_LEFT = "Left";
+
+MRSNK_CHNGGAME = "Chane Game";
+
+MRSNK_TURNOFFON = "Turn On/Off";
+
+MRSNK_ATXT1 = "Switches mouse control in FNaC.";
+MRSNK_ATXT2 = "\nSwitches Snake and Tetris cotnrol to move buttons.";
+MRSNK_ATXT3 = "";
+
+MRBRKGAM_SOUND = "BrickGame Sound Volume";
+MRBRKGAM_SCALE = "BrickGame Scale";
+
+MRBRKGAM_POS = "Position On Screen";
+MRBRKGAM_POSL = "Left";
+MRBRKGAM_POSC = "Center";
+MRBRKGAM_POSR = "Right";
+
+MRBRKGAM_POSX = "Horizontal Offset";
+MRBRKGAM_POSY = "Vertical Offset";
+
+MRBRKGAM_BOBAMOUNT = "Brickgame Movement Bob Amount";
+
+MRBRKGAM_SCANALPHA = "Scanlines visibility";
+MRBRKGAM_SCANSIZE = "Scanlines size";
+
+MRBRKGAM_SCREENGLARE = "Level brightness affects the screen";
+MR_BrickFace = "Face in reflection";
+MR_BrickWallpaper = "Wallpapers";
+MR_BrickWallpaperDim = "Walpapers dim";
+MR_BrickWallpaperScale = "Keep aspect ratio";
+MR_BrickWallPaperOffset = "Offset";
+MR_BrickScreenDirt = "Screen mud";
+MR_BrickFaceReflection = "Reflection opacity";
+
+MRBRICK_DAYMON = "Mon";
+MRBRICK_DAYTUE = "Teus";
+MRBRICK_DAYWED = "Wed";
+MRBRICK_DAYTHU = "Thurs";
+MRBRICK_DAYFRI = "Fri";
+MRBRICK_DAYSAT = "Sat";
+MRBRICK_DAYSUN = "Sun";
+
+MRBRICK_BGGAMES = "B. ground processes: ";
+
+MRBRICK_CLOCK0 = "Sys. time";
+MRBRICK_CLOCK1 = "Level time";
+MRBRICK_CLOCK2 = "Game time";
+
+Yes = "Yes";
+No = "No";

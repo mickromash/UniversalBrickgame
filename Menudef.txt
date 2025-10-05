@@ -1,0 +1,51 @@
+AddOptionMenu "OptionsMenu"
+{
+	SubMenu "$MRBRKGAM_TITLE", "BrickGame_Options"
+}
+
+OptionValue "MRBrikPos"
+{
+	2, "$MRBRKGAM_POSL"
+	3, "$MRBRKGAM_POSC"
+	1, "$MRBRKGAM_POSR"
+}
+
+OptionMenu "BrickGame_Options"
+{
+	Title "$MRBRKGAM_TITLE"
+	Option "$MRBRKGAM_ENABLE", "MR_BrickEnable", "YesNo"
+	Slider "$MRBRKGAM_BOBAMOUNT", "MR_BrickGameBob", 0, 1, 0.1
+	Slider "$MRBRKGAM_SOUND", "MR_BrickGameSound", 0, 1.5, 0.1
+	Slider "$MRBRKGAM_SCALE", "MR_BrickGameScale", 0.1, 2, 0.1 
+	Option "$MRBRKGAM_POS", "MR_BrickPos", "MRBrikPos"
+	Slider "$MRBRKGAM_POSX", "MR_BrickPosX", -600, 600, 1
+	Slider "$MRBRKGAM_POSY", "MR_BrickPosY", -300, 400, 1
+	Slider "$MRBRKGAM_SCANALPHA", "MR_BrickScanAlpha", 0, 1, 0.1
+	Slider "$MRBRKGAM_SCANSIZE", "MR_BrickScanSize", 0, 3, 0.1
+	Option "$MRBRKGAM_SCREENGLARE", "MR_BrickSun", "YesNo"
+	TextField  "$MR_BrickFace", "MR_BrickFace", "MR_BrickSun"
+	Slider "$MR_BrickFaceReflection", "MR_BrickFaceReflection", 0, 1, .1, 0, "MR_BrickSun"
+	Slider "$MR_BrickScreenDirt", "MR_BrickScreenDirt", 0, 2, .1, 0, "MR_BrickSun"
+	StaticText ""
+	TextField "$MR_BrickWallpaper", "MR_BrickWallpaper"
+	Slider "$MR_BrickWallpaperDim", "MR_BrickWallpaperDim", 0, 1, .05
+	Option "$MR_BrickWallpaperScale", "MR_BrickWallpaperScale", "YesNo"
+	Slider "$MR_BrickWallPaperOffset", "MR_BrickWallPaperOffset", -1, 1, .025
+	StaticText ""
+	StaticText "$MRSNK_MENUBINDS"
+	Control "$MRSNK_UP", MRBrick_Down
+	Control "$MRSNK_RIGHT", MRBrick_Right
+	Control "$MRSNK_DOWN", MRBrick_Up
+	Control "$MRSNK_LEFT", MRBrick_Left
+	Control "Enter", MRBrick_BtnA
+	Control "Escape", MRBrick_Start
+	Control "$MRSNK_TURNOFFON", MRBrick_Power
+}
+
+OptionValue "MRTetrisHoldButton"
+{
+	0, "$CNTRLMNU_USE"//BT_USE
+	1, "$CNTRLMNU_RUN"//BT_SPEED
+	2, "$CNTRLMNU_STRAFE"//BT_STRAFE
+	3, "$CNTRLMNU_CROUCH"//BT_CROUCH
+}

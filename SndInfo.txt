@@ -1,0 +1,3 @@
+MRBrick/Select "Sounds/MRBrick/SymbianSelect.ogg"
+MRBrick/Confirm "Sounds/MRBrick/SymbianConfirm.ogg"
+MRBrick/Message "Sounds/MRBrick/SymbianMessage.ogg"

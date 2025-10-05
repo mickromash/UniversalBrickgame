@@ -1,0 +1,17 @@
+addkeysection "$MRBRKGAM_TITLE" MRBrick_Keys
+addmenukey "$MRSNK_UP" MRBrick_Down
+addmenukey "$MRSNK_RIGHT" MRBrick_Right
+addmenukey "$MRSNK_DOWN" MRBrick_Up
+addmenukey "$MRSNK_LEFT" MRBrick_Left
+addmenukey "Enter" MRBrick_BtnA
+addmenukey "Escape" MRBrick_Start
+addmenukey "$MRSNK_TURNOFFON" MRBrick_Power
+
+alias MRBrick_Start "NetEvent MRBrick_Start"
+alias MRBrick_Up "NetEvent MRBrick_Up"
+alias MRBrick_Right "NetEvent MRBrick_Right"
+alias MRBrick_Down "NetEvent MRBrick_Down"
+alias MRBrick_Left "NetEvent MRBrick_Left"
+alias MRBrick_BtnA "NetEvent MRBrick_BtnA"
+alias MRBrick_Game "NetEvent MRBrick_ChangeGame"
+alias MRBrick_Power "NetEvent MRBrick_TurnOn"
