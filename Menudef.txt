@@ -1,6 +1,8 @@
 AddOptionMenu "OptionsMenu"
 {
+	StaticText ""
 	SubMenu "$MRBRKGAM_TITLE", "BrickGame_Options"
+	StaticText ""
 }
 
 OptionValue "MRBrikPos"
@@ -14,6 +16,9 @@ OptionMenu "BrickGame_Options"
 {
 	Title "$MRBRKGAM_TITLE"
 	Option "$MRBRKGAM_ENABLE", "MR_BrickEnable", "YesNo"
+	StaticText ""
+	SafeCommand "$MRBRKGAM_Uninstall", "NetEvent MRBRKGAM_Uninstall", "$MRBRKGAM_UninstallPromt"
+	StaticText ""
 	Slider "$MRBRKGAM_BOBAMOUNT", "MR_BrickGameBob", 0, 1, 0.1
 	Slider "$MRBRKGAM_SOUND", "MR_BrickGameSound", 0, 1.5, 0.1
 	Slider "$MRBRKGAM_SCALE", "MR_BrickGameScale", 0.1, 2, 0.1 

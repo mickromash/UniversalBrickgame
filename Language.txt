@@ -4,6 +4,9 @@ MRBRKGAM_TITLE = "ПОРТАТИВКА";
 
 MRBRKGAM_ENABLE = "Хочу играть: ";
 
+MRBRKGAM_Uninstall = "Отключить мод";
+MRBRKGAM_UninstallPromt = "Удаляет данные мода из игры\nблагодаря этому сохранённая игра сможет быть загружена без него";
+MRBRKGAM_Uninstalled = "Brickgame: \cdМод успешно удалён.";
 
 MRSNK_MENUBINDS = "Клавиши";
 
@@ -66,6 +69,10 @@ No = "Нет";
 MRBRKGAM_TITLE = "BrickGame";
 
 MRBRKGAM_ENABLE = "BrickGame enabled";
+
+MRBRKGAM_Uninstall = "Uninstall";
+MRBRKGAM_UninstallPromt = "Removes the mod so the saved game could be loaded without it";
+MRBRKGAM_Uninstalled = "Gore-Particles: \cdMod successfully unistalled.";
 
 MRSNK_MENUBINDS = "Key Binds";
 
