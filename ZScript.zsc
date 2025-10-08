@@ -53,9 +53,12 @@ Class MR_BrickGame : Thinker
 	
 	Override Void Tick()
 	{
+		if(!Owner){Destroy();Return;}
+		
 		if(!CVar.GetCVar("MR_BrickEnable", Owner.Player).GetBool()){Destroy();Return;}
-		if(Owner)SndVol = CVar.GetCVar("MR_BrickGameSound", Owner.Player).GetFloat();
-		if(Owner && Owner.Health<=0 && TurnedOn && !Deselect)
+		
+		SndVol = CVar.GetCVar("MR_BrickGameSound", Owner.Player).GetFloat();
+		if(Owner.Health<=0 && TurnedOn && !Deselect)
 		{
 			if(Game)Game.TurnOff();
 			Return;
@@ -68,7 +71,7 @@ Class MR_BrickGame : Thinker
 			else MenuTick();//Main screen tick (currently apps list)
 		}
 		//Wallking bob animation
-		if(TurnedOn && Owner && Owner.GetCVar("MR_BrickGameBob")>0)
+		if(TurnedOn && Owner.GetCVar("MR_BrickGameBob")>0)
 		{
 			if(Owner.Player.Bob > 0)
 			{
@@ -97,29 +100,26 @@ Class MR_BrickGame : Thinker
 			}
 		}
 		//Select Animation
-		if(Owner)
-		{
-			if(TurnedOn && !Deselect && Select<1)
-			{//Movin up
-				Owner.S_ResumeSound(false);
-				if(Game)Game.TurningOn();
-				if(Select >=0.8 && Select < 1)Select+=0.075;
-				else if(Select >= 0.3 && Select < 0.8)Select+=0.2;
-				else if(Select < 1)Select+=0.1;
-			}
-			else if(Deselect && Select>0)
-			{//Movin down
-				if(Game)Game.TurningOff();
-				Owner.S_PauseSound(True, false);
-				if(Select <= 0.2 && Select > 0)Select-=0.15;
-				else if(Select <= 0.7 && Select > 0.2)Select-=0.3;
-				else if(Select > 0)Select-=0.15;
-			}
-			else if(Deselect && TurnedOn && Select <= 0)
-			{//Out of screen
-				if(Game)Game.TurnedOff();
-				Deselect=False;TurnedOn=False;
-			}
+		if(TurnedOn && !Deselect && Select<1)
+		{//Movin up
+			Owner.S_ResumeSound(false);
+			if(Game)Game.TurningOn();
+			if(Select >=0.8 && Select < 1)Select+=0.075;
+			else if(Select >= 0.3 && Select < 0.8)Select+=0.2;
+			else if(Select < 1)Select+=0.1;
+		}
+		else if(Deselect && Select>0)
+		{//Movin down
+			if(Game)Game.TurningOff();
+			Owner.S_PauseSound(True, false);
+			if(Select <= 0.2 && Select > 0)Select-=0.15;
+			else if(Select <= 0.7 && Select > 0.2)Select-=0.3;
+			else if(Select > 0)Select-=0.15;
+		}
+		else if(Deselect && TurnedOn && Select <= 0)
+		{//Out of screen
+			if(Game)Game.TurnedOff();
+			Deselect=False;TurnedOn=False;
 		}
 		
 		//if(Owner)Console.Printf("WepX: "..Owner.player.GetPSprite(PSP_WEAPON).x.." WepY:"..Owner.Player.GetPSprite(PSP_WEAPON).y);
@@ -474,6 +474,7 @@ Class MR_BrickGameHandler : EventHandler
 			{
 				Brik.HoldEscape = true;
 			}
+			Return;
 		}
 		
 		else if(e.name == "MR_KeyUnPress" && Brik.TurnedOn)
@@ -508,6 +509,7 @@ Class MR_BrickGameHandler : EventHandler
 			{
 				Brik.HoldEscape = false;
 			}
+			Return;
 		}
 		
 		if (e.name == "MRBrick_BtnA")
@@ -516,16 +518,31 @@ Class MR_BrickGameHandler : EventHandler
 			
 			if(Brik.Game && !Brik.BGGamesMenu)Brik.Game.BtnA();
 			else Brik.BtnA();
+			
+			Return;
 		}
 		
 		if(e.name ~== "MRBrick_TurnOn")
 		{
 			Brik.TurnOn();
+			Return;
 		}
 		
 		if(e.name ~== "MRBrick_UpdateGames")
 		{
 			UpdateGameList();
+			Return;
+		}
+		
+		if(e.name ~== "MRBRKGAM_Uninstall"){
+			Console.printf(StringTable.Localize("$MRBRKGAM_Uninstalled"));
+			
+			For(int i=0;i<Devices.Size();i++){
+				if(Devices[i])Devices[i].Destroy();
+			}
+			
+			Destroy();
+			Return;
 		}
 	}
 	
