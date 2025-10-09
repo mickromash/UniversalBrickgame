@@ -535,16 +535,25 @@ Class MR_BrickGameHandler : EventHandler
 		}
 		
 		if(e.name ~== "MRBRKGAM_Uninstall"){
-			Console.printf(StringTable.Localize("$MRBRKGAM_Uninstalled"));
-			
 			For(int i=0;i<Devices.Size();i++){
 				if(Devices[i])Devices[i].Destroy();
 			}
+			
+			Uninstall = true;
 			
 			Destroy();
 			Return;
 		}
 	}
+	
+	Bool Uninstall;
+	
+	Override Void OnDestroy()
+	{
+		if(Uninstall)Console.printf(StringTable.Localize("$MRBRKGAM_Uninstalled"));
+	}
+	
+	////////////////////////////////////////////////////////////////////////////
 	
 	ui Vector2 Scal, Offst;
 	ui HUDFont SmlFont, NewFont, BigFont, ConFont;
