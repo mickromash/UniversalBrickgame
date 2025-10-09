@@ -438,12 +438,12 @@ Class MR_BrickGameHandler : EventHandler
 		
 	Override Void NetworkProcess(ConsoleEvent e)
 	{
-		if(!Devices[e.Player])Return;
-		
 		MR_BrickGame Brik = Devices[e.Player];
 		
-		if(e.name == "MR_KeyPress" && Brik.TurnedOn)
+		if(e.name == "MR_KeyPress")
 		{
+			if(!Brik||!Brik.TurnedOn)Return;
+			
 			int k1, k2;
             [k1, k2] = Bindings.GetKeysForCommand("MRBrick_Right");
 			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
@@ -477,8 +477,10 @@ Class MR_BrickGameHandler : EventHandler
 			Return;
 		}
 		
-		else if(e.name == "MR_KeyUnPress" && Brik.TurnedOn)
+		else if(e.name == "MR_KeyUnPress")
 		{
+			if(!Brik||!Brik.TurnedOn)Return;
+			
 			int k1, k2;
             [k1, k2] = Bindings.GetKeysForCommand("MRBrick_Right");
 			if ((k1&&k1 == e.Args[0]) || (k2&&k2 == e.Args[0]))
@@ -514,7 +516,7 @@ Class MR_BrickGameHandler : EventHandler
 		
 		if (e.name == "MRBrick_BtnA")
 		{
-			if(!Brik.TurnedOn)Return;
+			if(!Brik||!Brik.TurnedOn)Return;
 			
 			if(Brik.Game && !Brik.BGGamesMenu)Brik.Game.BtnA();
 			else Brik.BtnA();
@@ -524,6 +526,8 @@ Class MR_BrickGameHandler : EventHandler
 		
 		if(e.name ~== "MRBrick_TurnOn")
 		{
+			if(!Brik)Return;
+			
 			Brik.TurnOn();
 			Return;
 		}
@@ -532,6 +536,17 @@ Class MR_BrickGameHandler : EventHandler
 		{
 			UpdateGameList();
 			Return;
+		}
+		
+		if(e.name ~== "MRBrick_Give"){
+			if(CVar.GetCVar("MR_BrickEnable", Players[e.Player]).GetBool())
+			{
+				if(!Brik){
+					Devices[e.Player] = New('MR_BrickGame');
+					Devices[e.Player].Owner = Players[e.Player].mo;
+				}
+			}
+			UpdateGameList();
 		}
 		
 		if(e.name ~== "MRBRKGAM_Uninstall"){
