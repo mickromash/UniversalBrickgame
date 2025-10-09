@@ -1,6 +1,6 @@
 [ru rus]
 
-MRBRKGAM_TITLE = "ПОРТАТИВКА";
+MRBRKGAM_TITLE = "\cv☏\c- ПОРТАТИВКА";
 
 MRBRKGAM_ENABLE = "Хочу играть: ";
 
@@ -66,7 +66,7 @@ No = "Нет";
 
 [eng enu default]
 
-MRBRKGAM_TITLE = "BrickGame";
+MRBRKGAM_TITLE = "\cv☏\c- BrickGame";
 
 MRBRKGAM_ENABLE = "BrickGame enabled";
 
